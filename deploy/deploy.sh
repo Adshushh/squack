@@ -41,8 +41,10 @@ main() {
   fi
   echo "$conf_hash" >"$conf_file"
 
-  # old images fill up the disk
-  docker image prune -f >/dev/null
+  # old images and build files fill up the disk. keep some so builds stay fast.
+  # it's already deployed here, so don't fail if this does
+  docker image prune -f >/dev/null || echo "Couldn't clear old images."
+  docker builder prune -f --keep-storage 5GB >/dev/null || echo "Couldn't clear old build files."
 
   echo "$target" >"$done_file"
   echo "Deployed ${target:0:7}."
