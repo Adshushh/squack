@@ -1,5 +1,5 @@
 // about what fits in two lines next to a name
-const maxChars = () => (window.innerWidth <= 720 ? 28 : 50)
+const maxChars = () => (window.innerWidth <= 720 ? 28 : 40)
 const LAST_MS = 3000
 
 // shows long captions a piece at a time

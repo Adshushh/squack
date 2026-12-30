@@ -101,9 +101,10 @@
   overflow-y: auto; /* very short screens */
   width: 100%;
   margin: 0;
-  /* names line up with a 48rem column, captions go to the right edge */
+  /* names line up with a 48rem column, captions end a bit past it */
   padding: 1rem 1.25rem;
   padding-left: calc(1.25rem + max(0px, (100cqi - 48rem) / 2));
+  padding-right: calc(1.25rem + max(0px, (100cqi - 60rem) / 2));
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -136,10 +137,17 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: clamp(0.95rem, 0.42em, 1.75rem);
+  font-size: clamp(0.95rem, 0.42em, 1.4rem);
   line-height: 1.15;
   overflow-wrap: anywhere;
   animation: appear 200ms ease both;
+}
+
+/* bigger names leave room for a third line */
+@container (min-width: 720px) {
+  .caption {
+    -webkit-line-clamp: 3;
+  }
 }
 
 .speaking > :not(.caption) {
