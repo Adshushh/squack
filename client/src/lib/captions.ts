@@ -26,6 +26,7 @@ export class Captions {
   private quiet = 0
   private waiting = 0
   private closed = false
+  private ready = false
   private onStatus: (status: CaptionStatus) => void
 
   constructor(
@@ -39,8 +40,10 @@ export class Captions {
     this.worker.onmessage = ({ data: msg }: MessageEvent<FromWorker>) => {
       if (this.closed) return
       if (msg.type === 'loading') onStatus(msg.percent)
-      else if (msg.type === 'ready') onStatus('ready')
-      else if (msg.type === 'failed') this.fail()
+      else if (msg.type === 'ready') {
+        this.ready = true
+        onStatus('ready')
+      } else if (msg.type === 'failed') this.fail()
       else {
         this.waiting--
         if (msg.text) onText(msg.text)
@@ -75,6 +78,8 @@ export class Captions {
   }
 
   private hear(chunk: Float32Array) {
+    // or things said during the download show up a minute late
+    if (!this.ready) return
     const secs = chunk.length / this.ctx.sampleRate
     let sum = 0
     for (const s of chunk) sum += s * s
