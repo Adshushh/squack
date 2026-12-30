@@ -12,6 +12,11 @@ export type FromWorker =
 
 const SAMPLE_RATE = 16000
 const MODEL_BYTES = 63e6
+const SIZES: Record<string, number> = {
+  'encoder_model_quantized.onnx': 20513063,
+  'decoder_model_merged_quantized.onnx': 42498870,
+  'tokenizer.json': 3761754,
+}
 
 // only use files from our own site
 env.allowRemoteModels = false
@@ -19,6 +24,30 @@ env.allowLocalModels = true
 env.localModelPath = '/assets/models/'
 // or it loads the .mjs from a blob: url, which the CSP blocks
 env.useWasmCache = false
+// it asks for each file twice, the first time only to see how big it is.
+// we know the sizes, so don't download anything until it reads the file
+env.fetch = async (url: string | URL, init?: RequestInit) => {
+  const size = SIZES[String(url).split('/').pop()!]
+  if (!size) return fetch(url, init)
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
+  const body = new ReadableStream<Uint8Array>(
+    {
+      async pull(out) {
+        if (!reader) {
+          const res = await fetch(url, init)
+          if (!res.ok) throw new Error(`${url}: ${res.status}`)
+          reader = res.body!.getReader()
+        }
+        const { done, value } = await reader.read()
+        if (done) out.close()
+        else out.enqueue(value)
+      },
+      cancel: (why) => reader?.cancel(why),
+    },
+    { highWaterMark: 0 },
+  )
+  return new Response(body, { headers: { 'content-length': String(size) } })
+}
 env.backends.onnx.wasm!.wasmPaths = { mjs: mjsUrl, wasm: wasmUrl }
 
 const reply = (msg: FromWorker) => postMessage(msg)

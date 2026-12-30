@@ -1,8 +1,9 @@
 // downloads the speech model for captions into public/, so we host it ourselves.
 // npm run model
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { brotliCompressSync, constants } from 'node:zlib'
 
 const VERSION = 'b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad'
 const FROM = `https://huggingface.co/onnx-community/moonshine-base-ONNX/resolve/${VERSION}/`
@@ -40,9 +41,15 @@ async function download(file, hash) {
 
 for (const [file, hash] of Object.entries(FILES)) {
   const path = join(TO, file)
-  if (existsSync(path)) continue
-  const data = await download(file, hash)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, data)
-  console.log(file)
+  if (!existsSync(path)) {
+    const data = await download(file, hash)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, data)
+    console.log(file)
+  }
+  // caddy sends the .br one, it's about 30% smaller
+  if (!existsSync(path + '.br')) {
+    const params = { [constants.BROTLI_PARAM_QUALITY]: 5 }
+    writeFileSync(path + '.br', brotliCompressSync(readFileSync(path), { params }))
+  }
 }
