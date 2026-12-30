@@ -122,6 +122,14 @@
   animation: appear 300ms ease both;
 }
 
+.caption {
+  margin-top: -0.2rem;
+  font-size: clamp(0.95rem, 2.4cqi, 1.25rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  animation: appear 200ms ease both;
+}
+
 .speaking {
   opacity: 1;
 }

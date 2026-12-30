@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { retryPause, openConnection, type Connection } from './lib/connection'
+import { Captions, type CaptionStatus } from './lib/captions'
 import { loadDenoiser } from './lib/denoise'
 import { keepScreenOn } from './lib/wakelock'
 import { canPickSpeaker, getMic, listDevices, type Devices } from './lib/mic'
@@ -53,6 +54,8 @@ export default function App() {
   const [devices, setDevices] = useState<Devices>({ inputs: [], outputs: [] })
   const [hasMic, setHasMic] = useState(false)
   const [voiceReady, setVoiceReady] = useState(false)
+  const [captionStatus, setCaptionStatus] = useState<CaptionStatus | null>(null)
+  const [captions, setCaptions] = useState<Record<PeerId, string>>({})
   const [talking, setTalking] = useState(false)
   const myIdRef = useRef<PeerId | null>(null)
   // used to get back in after a drop or move to another tab
@@ -109,6 +112,30 @@ export default function App() {
   useEffect(() => {
     voice.current?.setMuted(micOff)
   }, [micOff, voiceReady])
+
+  // your own captions, nobody else gets them yet
+  useEffect(() => {
+    const outgoing = voice.current?.outgoing
+    const id = myIdRef.current
+    if (!settings.captions || !voiceReady || !outgoing || id === null) return
+    let hide = 0
+    const live = new Captions(
+      outgoing,
+      (text) => {
+        setCaptions((c) => ({ ...c, [id]: text }))
+        clearTimeout(hide)
+        // longer text stays longer
+        hide = window.setTimeout(() => setCaptions({}), 3000 + text.length * 50)
+      },
+      setCaptionStatus,
+    )
+    return () => {
+      clearTimeout(hide)
+      live.close()
+      setCaptions({})
+      setCaptionStatus(null)
+    }
+  }, [settings.captions, voiceReady])
 
   // holding to talk also unmutes you.
   // refs so the key listener sees the latest values
@@ -434,6 +461,7 @@ export default function App() {
         scheme={scheme}
         speaking={speaking}
         volumes={volumes}
+        captions={captions}
         settingsPanel={
           <SettingsPanel
             settings={settings}
@@ -443,6 +471,7 @@ export default function App() {
             canPickSpeaker={canPickSpeaker}
             canHideIp={canHideIp}
             micLevel={micLevel}
+            captionStatus={captionStatus}
             onChange={changeSettings}
             // host only
             ask={room.hostId === room.myId ? room.ask : null}

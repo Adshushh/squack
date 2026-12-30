@@ -19,6 +19,7 @@ export type Settings = {
   hideIp: boolean | null
   // used when creating a room
   askToJoin: boolean
+  captions: boolean
 }
 
 const KEY = 'squack:settings'
@@ -32,6 +33,7 @@ const DEFAULTS: Settings = {
   pttKey: 'Space',
   hideIp: null,
   askToJoin: false,
+  captions: false,
 }
 
 export function loadSettings(): Settings {

@@ -5,6 +5,9 @@ target/
 node_modules/
 dist/
 
+# speech model, npm run model gets it
+client/public/assets/models/
+
 # Env and secrets
 .env
 *.env

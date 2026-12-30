@@ -7,6 +7,9 @@
 		Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' wss://{host}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		# always https for a year
 		Strict-Transport-Security "max-age=31536000"
+		# these two let the captions use more than one cpu core
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Embedder-Policy "require-corp"
 		X-Content-Type-Options "nosniff"
 		# don't leak the room code to other sites
 		Referrer-Policy "no-referrer"

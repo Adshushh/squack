@@ -5,13 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "model": "node scripts/get-model.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource/archivo-black": "^5.3.1",
+    "@huggingface/transformers": "^4.4.0",
     "@sapphi-red/web-noise-suppressor": "^0.4.2",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

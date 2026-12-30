@@ -12,6 +12,7 @@ type Props = {
   speaking: ReadonlySet<PeerId>
   // %, 100 if not set
   volumes: Readonly<Record<PeerId, number>>
+  captions: Readonly<Record<PeerId, string>>
   settingsPanel: ReactNode
   // null = off
   pushToTalk: string | null
@@ -35,7 +36,7 @@ const MAX_OTHERS = 7
 type Person = { id: PeerId; name: string; muted: boolean; isMe: boolean }
 
 export default function RoomPage(props: Props) {
-  const { room, myName, scheme, speaking, volumes } = props
+  const { room, myName, scheme, speaking, volumes, captions } = props
   const isHost = room.hostId === room.myId
   const ptt = props.pushToTalk
   const people: Person[] = [
@@ -155,6 +156,7 @@ export default function RoomPage(props: Props) {
                 isHost={p.id === room.hostId}
                 speaking={speaking.has(p.id)}
                 volume={volumes[p.id] ?? 100}
+                caption={captions[p.id]}
                 selected={p.id === selected?.id}
                 onSelect={() => {
               setLeaving(false)
@@ -301,10 +303,11 @@ function Name(props: {
   isHost: boolean
   speaking: boolean
   volume: number
+  caption?: string
   selected: boolean
   onSelect: () => void
 }) {
-  const { person, isHost, speaking, volume, selected } = props
+  const { person, isHost, speaking, volume, caption, selected } = props
   const tags = [
     person.isMe && 'YOU',
     isHost && 'HOST',
@@ -319,16 +322,20 @@ function Name(props: {
   ]
   const label = <span className={styles.name}>{person.name}</span>
   return (
-    <li className={classes.filter(Boolean).join(' ')}>
-      {person.isMe ? (
-        label
-      ) : (
-        <button className={styles.nameButton} onClick={props.onSelect} aria-expanded={selected}>
-          {label}
-        </button>
-      )}
-      {tags.length > 0 && <span className={styles.tags}>{tags.join(' · ')}</span>}
-    </li>
+    <>
+      <li className={classes.filter(Boolean).join(' ')}>
+        {person.isMe ? (
+          label
+        ) : (
+          <button className={styles.nameButton} onClick={props.onSelect} aria-expanded={selected}>
+            {label}
+          </button>
+        )}
+        {tags.length > 0 && <span className={styles.tags}>{tags.join(' · ')}</span>}
+      </li>
+      {/* its own row, names fade when they stop talking */}
+      {caption && <li className={styles.caption}>{caption}</li>}
+    </>
   )
 }
 
