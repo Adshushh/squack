@@ -104,7 +104,7 @@
   /* names line up with a 48rem column, captions end a bit past it */
   padding: 1rem 1.25rem;
   padding-left: calc(1.25rem + max(0px, (100cqi - 48rem) / 2));
-  padding-right: calc(1.25rem + max(0px, (100cqi - 60rem) / 2));
+  padding-right: calc(1.25rem + max(0px, (100cqi - 64rem) / 2));
   list-style: none;
   display: flex;
   flex-direction: column;
