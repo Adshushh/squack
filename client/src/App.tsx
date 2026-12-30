@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { retryPause, openConnection, type Connection } from './lib/connection'
+import { CaptionQueue } from './lib/captionqueue'
 import { Captions, type CaptionStatus } from './lib/captions'
 import { loadDenoiser } from './lib/denoise'
 import { keepScreenOn } from './lib/wakelock'
@@ -118,21 +119,11 @@ export default function App() {
     const outgoing = voice.current?.outgoing
     const id = myIdRef.current
     if (!settings.captions || !voiceReady || !outgoing || id === null) return
-    let hide = 0
-    const live = new Captions(
-      outgoing,
-      (text) => {
-        setCaptions((c) => ({ ...c, [id]: text }))
-        clearTimeout(hide)
-        // longer text stays longer
-        hide = window.setTimeout(() => setCaptions({}), 3000 + text.length * 50)
-      },
-      setCaptionStatus,
-    )
+    const show = new CaptionQueue((text) => setCaptions(text ? { [id]: text } : {}))
+    const live = new Captions(outgoing, (text) => show.add(text), setCaptionStatus)
     return () => {
-      clearTimeout(hide)
       live.close()
-      setCaptions({})
+      show.clear()
       setCaptionStatus(null)
     }
   }, [settings.captions, voiceReady])

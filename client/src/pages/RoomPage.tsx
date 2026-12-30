@@ -322,20 +322,21 @@ function Name(props: {
   ]
   const label = <span className={styles.name}>{person.name}</span>
   return (
-    <>
-      <li className={classes.filter(Boolean).join(' ')}>
-        {person.isMe ? (
-          label
-        ) : (
-          <button className={styles.nameButton} onClick={props.onSelect} aria-expanded={selected}>
-            {label}
-          </button>
-        )}
-        {tags.length > 0 && <span className={styles.tags}>{tags.join(' · ')}</span>}
-      </li>
-      {/* its own row, names fade when they stop talking */}
-      {caption && <li className={styles.caption}>{caption}</li>}
-    </>
+    <li className={classes.filter(Boolean).join(' ')}>
+      {person.isMe ? (
+        label
+      ) : (
+        <button className={styles.nameButton} onClick={props.onSelect} aria-expanded={selected}>
+          {label}
+        </button>
+      )}
+      {/* captions take the place of the tags so the row stays the same height */}
+      {caption ? (
+        <span className={styles.caption}>{caption}</span>
+      ) : (
+        tags.length > 0 && <span className={styles.tags}>{tags.join(' · ')}</span>
+      )}
+    </li>
   )
 }
 

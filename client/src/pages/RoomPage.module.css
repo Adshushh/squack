@@ -117,28 +117,44 @@
   flex-wrap: wrap; /* tags go under long names */
   align-items: baseline;
   column-gap: 1rem;
-  opacity: 0.4;
-  transition: opacity 150ms ease;
   animation: appear 300ms ease both;
 }
 
+/* not the caption, you read it after they stop talking */
+.person > :not(.caption) {
+  opacity: 0.4;
+  transition: opacity 150ms ease;
+}
+
 .caption {
-  margin-top: -0.2rem;
-  font-size: clamp(0.95rem, 2.4cqi, 1.25rem);
-  line-height: 1.35;
+  flex: 1 1 9rem; /* goes under the name only if there's really no room */
+  align-self: center;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: clamp(0.75rem, 0.27em, 1.15rem);
+  line-height: 1.2;
   overflow-wrap: anywhere;
   animation: appear 200ms ease both;
 }
 
-.speaking {
+/* names are small on phones, so only two lines fit */
+@container (max-width: 640px) {
+  .caption {
+    -webkit-line-clamp: 2;
+  }
+}
+
+.speaking > :not(.caption) {
   opacity: 1;
 }
 
-.muted {
+.muted > :not(.caption) {
   opacity: 0.18;
 }
 
-.selected {
+.selected > :not(.caption) {
   opacity: 1;
 }
 
