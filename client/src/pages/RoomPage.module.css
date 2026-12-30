@@ -100,9 +100,10 @@
   overflow-x: hidden;
   overflow-y: auto; /* very short screens */
   width: 100%;
-  max-width: 48rem;
-  margin: 0 auto;
+  margin: 0;
+  /* names line up with a 48rem column, captions go to the right edge */
   padding: 1rem 1.25rem;
+  padding-left: calc(1.25rem + max(0px, (100cqi - 48rem) / 2));
   list-style: none;
   display: flex;
   flex-direction: column;
@@ -129,23 +130,16 @@
 .caption {
   flex: 1 1 9rem; /* goes under the name only if there's really no room */
   align-self: center;
+  margin-block: -0.25em; /* two lines without making the row taller */
+  text-align: right;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  /* faded a bit, full strength means talking */
-  color: color-mix(in srgb, var(--fg) 70%, transparent);
-  font-size: clamp(0.75rem, 0.27em, 1.15rem);
-  line-height: 1.2;
+  font-size: clamp(0.95rem, 0.42em, 1.75rem);
+  line-height: 1.15;
   overflow-wrap: anywhere;
   animation: appear 200ms ease both;
-}
-
-/* names are small on phones, so only two lines fit */
-@container (max-width: 640px) {
-  .caption {
-    -webkit-line-clamp: 2;
-  }
 }
 
 .speaking > :not(.caption) {

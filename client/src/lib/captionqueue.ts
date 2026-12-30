@@ -1,5 +1,5 @@
-// about what fits in two lines next to a name on a phone
-const MAX_CHARS = 42
+// about what fits in two lines next to a name
+const maxChars = () => (window.innerWidth <= 720 ? 28 : 50)
 const LAST_MS = 3000
 
 // shows long captions a piece at a time
@@ -42,10 +42,11 @@ export class CaptionQueue {
 }
 
 function split(text: string): string[] {
+  const max = maxChars()
   const parts: string[] = []
   let part = ''
   for (const word of text.split(/\s+/)) {
-    if (part && part.length + 1 + word.length > MAX_CHARS) {
+    if (part && part.length + 1 + word.length > max) {
       parts.push(part)
       part = ''
     }
