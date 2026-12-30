@@ -28,6 +28,9 @@ const SMALL_ROOM_BITRATE = 48_000
 const BIG_ROOM_BITRATE = 32_000
 const SMALL_ROOM_LINES = 3
 
+// a real sentence is way shorter, anything longer is someone messing around
+const MAX_CAPTION = 400
+
 type Line = {
   pc: RTCPeerConnection
   call: string | undefined
@@ -36,6 +39,7 @@ type Line = {
   // muted, the sound comes out of volume
   audio: HTMLAudioElement
   volume: Volume | null
+  captions: RTCDataChannel
   // candidates that came before the offer/answer
   early: RTCIceCandidateInit[]
 }
@@ -67,6 +71,7 @@ export class Voice {
   private iceServers: IceServer[]
   private sendSignal: (to: PeerId, data: SignalData) => void
   private onAudio: (id: PeerId, stream: MediaStream) => void
+  private onCaption: (id: PeerId, text: string) => void
 
   constructor(
     myId: PeerId,
@@ -76,6 +81,7 @@ export class Voice {
     hideIp: boolean | null,
     sendSignal: (to: PeerId, data: SignalData) => void,
     onAudio: (id: PeerId, stream: MediaStream) => void,
+    onCaption: (id: PeerId, text: string) => void,
   ) {
     this.myId = myId
     this.mic = mic
@@ -94,6 +100,7 @@ export class Voice {
       if (safe) sendSignal(to, safe)
     }
     this.onAudio = onAudio
+    this.onCaption = onCaption
     this.wake()
     document.addEventListener('pointerdown', this.wake)
   }
@@ -276,6 +283,12 @@ export class Voice {
     for (const track of this.mic?.getAudioTracks() ?? []) track.enabled = !muted
   }
 
+  sendCaption(text: string) {
+    for (const { captions } of this.lines.values()) {
+      if (captions.readyState === 'open') captions.send(text.slice(0, MAX_CAPTION))
+    }
+  }
+
   close() {
     this.closed = true
     for (const id of [...this.lines.keys()]) this.hangUp(id)
@@ -334,7 +347,14 @@ export class Voice {
     const audio = new Audio()
     audio.autoplay = true
     audio.muted = true
-    const line: Line = { pc, call, calling, audio, volume: null, early: [] }
+    // both sides open it with the same id, so it doesn't matter who called
+    const captions = pc.createDataChannel('captions', { negotiated: true, id: 0 })
+    captions.onmessage = (e: MessageEvent<unknown>) => {
+      if (typeof e.data !== 'string' || this.lines.get(id) !== line) return
+      const text = e.data.slice(0, MAX_CAPTION).trim()
+      if (text) this.onCaption(id, text)
+    }
+    const line: Line = { pc, call, calling, audio, volume: null, captions, early: [] }
     this.lines.set(id, line)
 
     // no mic, still need to receive

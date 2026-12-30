@@ -57,6 +57,7 @@ export default function App() {
   const [voiceReady, setVoiceReady] = useState(false)
   const [captionStatus, setCaptionStatus] = useState<CaptionStatus | null>(null)
   const [captions, setCaptions] = useState<Record<PeerId, string>>({})
+  const captionQueues = useRef(new Map<PeerId, CaptionQueue>())
   const [talking, setTalking] = useState(false)
   const myIdRef = useRef<PeerId | null>(null)
   // used to get back in after a drop or move to another tab
@@ -114,19 +115,35 @@ export default function App() {
     voice.current?.setMuted(micOff)
   }, [micOff, voiceReady])
 
-  // your own captions, nobody else gets them yet
+  const addCaption = useCallback((id: PeerId, text: string) => {
+    let queue = captionQueues.current.get(id)
+    if (!queue) {
+      queue = new CaptionQueue((part) => setCaptions((c) => ({ ...c, [id]: part })))
+      captionQueues.current.set(id, queue)
+    }
+    queue.add(text)
+  }, [])
+  const dropCaptions = useCallback((id: PeerId) => {
+    captionQueues.current.get(id)?.clear()
+    captionQueues.current.delete(id)
+  }, [])
+
+  // turn what you say into text and send it to everyone
   useEffect(() => {
     const outgoing = voice.current?.outgoing
     const id = myIdRef.current
-    if (!settings.captions || !voiceReady || !outgoing || id === null) return
-    const show = new CaptionQueue((text) => setCaptions(text ? { [id]: text } : {}))
-    const live = new Captions(outgoing, (text) => show.add(text), setCaptionStatus)
+    if (!settings.shareCaptions || !voiceReady || !outgoing || id === null) return
+    const onText = (text: string) => {
+      addCaption(id, text)
+      voice.current?.sendCaption(text)
+    }
+    const live = new Captions(outgoing, onText, setCaptionStatus)
     return () => {
       live.close()
-      show.clear()
+      dropCaptions(id)
       setCaptionStatus(null)
     }
-  }, [settings.captions, voiceReady])
+  }, [settings.shareCaptions, voiceReady, addCaption, dropCaptions])
 
   // holding to talk also unmutes you.
   // refs so the key listener sees the latest values
@@ -183,6 +200,8 @@ export default function App() {
     early.current = []
     setSpeaking(new Set())
     setVolumes({})
+    for (const id of [...captionQueues.current.keys()]) dropCaptions(id)
+    setCaptions({})
     conn.current?.close()
     conn.current = null
     inRoom.current = false
@@ -231,6 +250,7 @@ export default function App() {
       saved.hideIp,
       (to, data) => conn.current?.send({ type: 'signal', to, data }),
       (id, stream) => speakingNow.add(id, stream),
+      addCaption,
     )
     voice.current.setMicVolume(saved.micVolume)
     if (saved.outputId) voice.current.setOutput(saved.outputId).catch(() => {})
@@ -387,6 +407,7 @@ export default function App() {
           voice.current?.leaveSound()
           voice.current?.hangUp(msg.id)
           detector.current?.remove(msg.id)
+          dropCaptions(msg.id)
         }
         if (msg.type === 'knock') voice.current?.knock()
         setRoom((current) => current && updateRoom(current, msg))

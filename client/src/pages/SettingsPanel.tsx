@@ -97,11 +97,11 @@ export default function SettingsPanel(props: Props) {
         <Segments
           label="Captions"
           options={[
-            ['OFF', !settings.captions, () => props.onChange({ captions: false })],
-            ['ON', settings.captions, () => props.onChange({ captions: true })],
+            ['OFF', !settings.shareCaptions, () => props.onChange({ shareCaptions: false })],
+            ['ON', settings.shareCaptions, () => props.onChange({ shareCaptions: true })],
           ]}
         />
-        <span className={styles.hint}>{captionHint(settings.captions, props.captionStatus)}</span>
+        <span className={styles.hint}>{captionHint(settings.shareCaptions, props.captionStatus)}</span>
       </section>
 
       <section className={styles.section}>
@@ -174,10 +174,10 @@ export default function SettingsPanel(props: Props) {
 }
 
 function captionHint(on: boolean, status: CaptionStatus | null): string {
-  if (!on) return 'SHOWS WHAT YOU SAY AS TEXT, ONLY TO YOU. ENGLISH ONLY. DOWNLOADS ABOUT 70 MB ONCE'
+  if (!on) return 'SHOWS WHAT YOU SAY AS TEXT TO EVERYONE IN THE ROOM. ENGLISH ONLY. DOWNLOADS ABOUT 50 MB ONCE'
   if (status === 'failed') return "CAPTIONS COULDN'T START. TURN THEM OFF AND ON TO TRY AGAIN"
   if (typeof status === 'number') return `GETTING READY: ${status}%`
-  return 'MADE ON THIS DEVICE, SO THEY CAN BE WRONG'
+  return 'EVERYONE IN THE ROOM SEES YOUR CAPTIONS. THEY CAN BE WRONG'
 }
 
 function Segments(props: { label: string; options: [string, boolean, () => void][] }) {

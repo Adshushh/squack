@@ -1,6 +1,8 @@
 // about what fits in two lines next to a name
 const maxChars = () => (window.innerWidth <= 720 ? 28 : 40)
 const LAST_MS = 3000
+// skip old ones if it falls behind
+const MAX_PARTS = 12
 
 // shows long captions a piece at a time
 export class CaptionQueue {
@@ -15,7 +17,7 @@ export class CaptionQueue {
   }
 
   add(text: string) {
-    this.parts.push(...split(text))
+    this.parts = [...this.parts, ...split(text)].slice(-MAX_PARTS)
     if (!this.timer || this.lingering) this.next()
   }
 
