@@ -133,6 +133,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+  /* faded a bit, full strength means talking */
+  color: color-mix(in srgb, var(--fg) 70%, transparent);
   font-size: clamp(0.75rem, 0.27em, 1.15rem);
   line-height: 1.2;
   overflow-wrap: anywhere;
