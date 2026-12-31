@@ -2,7 +2,10 @@ name: squack
 services:
   # no ports, only caddy can reach it
   server:
-    build: ./server
+    build:
+      context: ./server
+      # or every build counts as new and restarts it, even if nothing changed
+      provenance: false
     restart: unless-stopped
     environment:
       TRUST_PROXY: "1"
@@ -14,7 +17,9 @@ services:
       CF_TURN_KEY_TOKEN: ${CF_TURN_KEY_TOKEN:-}
 
   web:
-    build: ./client
+    build:
+      context: ./client
+      provenance: false
     environment:
       # :80 = http, a domain = https
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
