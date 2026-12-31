@@ -29,6 +29,9 @@ main() {
   echo "Deploying ${target:0:7}…"
   # .env is untracked so it stays
   git reset --hard --quiet "$target"
+  # or every build counts as new and restarts everything, even if nothing changed.
+  # "provenance: false" in the compose file doesn't work on the server's version
+  export BUILDX_NO_DEFAULT_ATTESTATIONS=1
   docker compose up -d --build --remove-orphans
 
   # coturn only reads the config on start
