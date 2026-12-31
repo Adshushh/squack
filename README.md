@@ -33,19 +33,23 @@ Press **CREATE ROOM** and you get a code like `KXMRP` and a PIN like `4821`. Sen
 
 | | |
 |:--|:--|
-| **1.0 s** | from pressing GO to hearing audio, with your IP hidden (the default) |
-| **0.6 s** | the same, on a direct connection |
+| **1.6 s** | from pressing GO to hearing audio, with your IP hidden (the default) |
+| **0.7 s** | the same, on a direct connection |
 | **0.6%** | of the sound goes missing when the network loses 10% of packets (it was 6.7%) |
+| **10 dB** | less background noise left than with the browser's own noise removal |
+| **0.3 to 1.6 s** | to turn a sentence into a caption, on a laptop |
 | **5.4 MiB** | server memory with 16 people connected |
-| **31 MB** | server Docker image |
-| **80 KB** | JavaScript sent to the browser (gzipped) |
+| **32.5 MB** | server Docker image, compressed |
+| **83 KB** | JavaScript to open the site (gzipped) |
 
 <details>
 <summary>How these were measured</summary>
 <br>
 
-- **Join time:** median of 15 joins each way, on the live site in Mumbai. Two headless Chromium sessions with fake microphones ran on one laptop in India, timed from submitting the form until the first audio was decoded. Direct: 592 ms (544 to 3822, with one slow outlier). Relayed: 1020 ms (930 to 1301). Both ends shared a laptop, so the direct figure doesn't include internet travel time between two homes.
+- **Join time:** median of 15 joins each way, on the live site in Mumbai. Two headless Chromium sessions with fake microphones ran on one laptop in India, timed from submitting the form until the first audio was decoded. Everyone joined as a first-time visitor, so nothing was cached. Direct: 692 ms (637 to 1007). Relayed: 1560 ms (1016 to 3233). Both ends shared a laptop, so the direct figure doesn't include internet travel time between two homes.
 - **Lost sound:** two Chromium sessions through a local proxy adding 25 ms of delay, about 12 ms of jitter and 10% packet loss. The figure is the share of audio the browser had to make up. Before and after were measured the same way.
+- **Noise:** recorded speech with added noise, sent through a real call between two Chromium sessions. The figure compares the noise left over with each kind of noise removal.
+- **Captions:** time the speech model spent on each sentence, from the end of the sentence, using a handful of short recorded English clips in Chromium. It hasn't been measured on phones or with a range of accents.
 - **Memory:** resident memory of the Rust process with 16 scripted users in rooms. It was 2.4 MiB with nobody connected.
 
 </details>
@@ -59,10 +63,13 @@ Press **CREATE ROOM** and you get a code like `KXMRP` and a PIN like `4821`. Sen
 **For everyone**
 - Up to 8 people in a room
 - Invite links that fill in the code and PIN
+- Live captions in English, made on your own device
+- Noise removal for fans and keyboards
 - A volume slider per person, 0 to 200%
 - Push-to-talk with any key, or hold the mic on a phone
 - Mic and speaker pickers
 - Reload or lose Wi-Fi, and you get your seat back
+- Add it to your home screen, and the screen stays on during calls
 - Keyboard: `M` to mute, `E` to exit
 
 </td>
@@ -72,6 +79,7 @@ Press **CREATE ROOM** and you get a code like `KXMRP` and a PIN like `4821`. Sen
 - Mute or kick anyone
 - Kicking changes the PIN, so they can't walk back in
 - Lock the room, even to people with the PIN
+- Ask first: approve each newcomer before they get in
 - If the host drops, the longest-standing member takes over, and hands it back if the host returns within a minute
 
 </td>
@@ -81,6 +89,8 @@ Press **CREATE ROOM** and you get a code like `KXMRP` and a PIN like `4821`. Sen
 <div align="center">
 <img src="docs/home.png" alt="Home page: two halves, CREATE ROOM and JOIN ROOM" width="49%">
 <img src="docs/host-controls.png" alt="Host controls: volume, mute and kick" width="49%">
+<br><br>
+<img src="docs/captions.png" alt="NOVA is talking, and a caption of what they said shows on the right" width="82%">
 <br><br>
 <img src="docs/phone-room.png" alt="A room on a phone" width="26%">
 &nbsp;&nbsp;&nbsp;&nbsp;
@@ -115,7 +125,17 @@ sequenceDiagram
     N-->>K: encrypted voice, through the relay
 ```
 
-The newcomer always makes the call and everyone else only answers, so two people never call each other at the same moment.
+The newcomer makes the calls and everyone else answers. After a dropped connection, two people can end up calling each other at once. Then the lower ID wins, and the other side answers instead.
+
+### Captions without a speech server
+
+Turn on **CAPTIONS** and your browser turns your own voice into text, then sends it to the rest of the room next to your voice, encrypted the same way. The sound isn't sent to any speech service, and the app server never sees the text.
+
+- **The model** is [Moonshine base](https://huggingface.co/onnx-community/moonshine-base-ONNX), running in a web worker so the page doesn't freeze. I compared it with Whisper tiny and base on the same five clips. It was the only one of them with no mistakes, and faster than both.
+- **It's served from this site**, so your browser doesn't have to contact anyone else for it. It's a 45 MB download the first time, only for people who turn captions on. Reading someone else's captions needs no download.
+- **It's off by default**, because turning it on shows your words to everyone in the room.
+
+**Noise removal** also runs on your device: [RNNoise](https://github.com/xiph/rnnoise), a small neural network, cleans your mic before the sound is sent. Where it can't run, the browser's own noise removal takes over.
 
 ### Why 8 people?
 
@@ -154,6 +174,10 @@ A 4-digit PIN has only 10,000 combinations, so the server does the heavy lifting
 
 **Better audio made bad networks worse, at first.** I turned on RED, where every packet carries a copy of the one before, so a lost packet costs nothing. Lost sound dropped tenfold, but a stream that should use 110 kbps used 530. When Chrome sees loss, it sends empty filler to test the bandwidth. That's useful for video and pure waste for a fixed-rate voice, so it's [switched off](client/src/lib/sdp.ts).
 
+**Captions downloaded everything twice.** The first download took over two minutes. The speech library fetched each big file once just to learn its size, then again to use it. The worker now [answers with sizes it already knows](client/src/lib/captions.worker.ts), and the files are sent compressed: 126 MB became 45 MB, and the wait dropped to between 14 and 33 seconds.
+
+**Two noise removers are worse than one.** Leaving the browser's on together with RNNoise made voices muffled, so only one runs at a time.
+
 **The page was blank on the first deploy.** Browsers remove the microphone API completely on plain `http://`, so the code crashed on something that always existed on localhost.
 
 ## Run it yourself
@@ -174,12 +198,14 @@ cd server && cargo run
 cd client && npm install && npm run dev      # http://localhost:5180
 ```
 
+Captions also need the speech model. The Docker build fetches it for you. For development, run `npm run model` in `client/` once.
+
 Tests:
 
 ```bash
 cd server
-cargo test                                               # 53 unit tests
-cargo build && node --test scripts/signaling.test.mjs    # 25 end-to-end tests
+cargo test                                               # 59 unit tests
+cargo build && node --test scripts/signaling.test.mjs    # 27 end-to-end tests
 ```
 
 <details>
@@ -206,7 +232,7 @@ Every push to `main` is linted, tested and built. If that passes, it deploys its
 ## Find your way around
 
 ```
-client/    React + TypeScript    voice.ts is the WebRTC mesh, App.tsx runs the room
+client/    React + TypeScript    voice.ts is the WebRTC mesh, captions.ts the captions, App.tsx runs the room
 server/    Rust, tokio + axum    rooms.rs has the room rules, security.rs the limits
 deploy/    coturn settings and the deploy script
 ```
